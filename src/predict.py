@@ -4,10 +4,12 @@ from pathlib import Path
 import joblib
 import pandas as pd
 
-from feature_extraction import extract_features
+sys.path.append(str(Path(__file__).resolve().parent))
+
+from src.feature_extraction import extract_features
 
 
-MODEL_PATH = Path("models/phishing_detector_rf.joblib")
+MODEL_PATH = Path("models/phishing_detector_model.joblib")
 FEATURES_PATH = Path("models/phishing_detector_features.joblib")
 
 
@@ -15,7 +17,7 @@ def build_model_features(url, feature_names):
 
     custom = extract_features(url)
 
-    features = {
+    custom_prefixed = {
         f"custom_{key}": value
         for key, value in custom.items()
     }
@@ -23,7 +25,7 @@ def build_model_features(url, feature_names):
     missing = [
         feature
         for feature in feature_names
-        if feature not in features
+        if feature not in custom_prefixed
     ]
 
     if missing:
@@ -33,7 +35,7 @@ def build_model_features(url, feature_names):
         )
 
     return {
-        feature: features[feature]
+        feature: custom_prefixed[feature]
         for feature in feature_names
     }
 
@@ -50,13 +52,9 @@ def predict_url(url):
             f"Feature list not found: {FEATURES_PATH}"
         )
 
-    model = joblib.load(
-        MODEL_PATH
-    )
+    model = joblib.load(MODEL_PATH)
 
-    feature_names = joblib.load(
-        FEATURES_PATH
-    )
+    feature_names = joblib.load(FEATURES_PATH)
 
     features = build_model_features(
         url,
@@ -79,26 +77,46 @@ def predict_url(url):
         )
     )
 
-    legitimate_probability = class_probabilities.get(
-        0,
-        0.0
-    )
-
     phishing_probability = class_probabilities.get(
         1,
         0.0
     )
 
+    legitimate_probability = class_probabilities.get(
+        0,
+        0.0
+    )
+
+    if prediction == 1:
+        result = "PHISHING"
+    else:
+        result = "LEGITIMATE"
+
+    # Convert phishing probability into a
+    # simple 0–100 risk score.
+    risk_score = round(
+        phishing_probability * 100,
+        2
+    )
+
+    if risk_score >= 80:
+        risk_level = "HIGH"
+    elif risk_score >= 50:
+        risk_level = "MEDIUM"
+    elif risk_score >= 20:
+        risk_level = "LOW"
+    else:
+        risk_level = "MINIMAL"
+
     return {
         "url": url,
-        "prediction": (
-            "PHISHING"
-            if prediction == 1
-            else "LEGITIMATE"
-        ),
+        "prediction": result,
         "label": int(prediction),
         "phishing_probability": phishing_probability,
         "legitimate_probability": legitimate_probability,
+        "risk_score": risk_score,
+        "risk_level": risk_level,
+        "features": features,
     }
 
 
@@ -125,16 +143,23 @@ def display_result(result):
         f"{result['legitimate_probability'] * 100:.2f}%"
     )
 
+    print(
+        f"\nRisk score: "
+        f"{result['risk_score']}/100"
+    )
+
+    print(
+        f"Risk level: "
+        f"{result['risk_level']}"
+    )
+
     print("\n" + "-" * 60)
 
     if result["prediction"] == "PHISHING":
-
         print(
             "WARNING: This URL was classified as PHISHING."
         )
-
     else:
-
         print(
             "This URL was classified as LEGITIMATE."
         )
@@ -161,6 +186,10 @@ def main():
     url = " ".join(
         sys.argv[1:]
     ).strip()
+
+    if not url:
+        print("ERROR: URL cannot be empty.")
+        return
 
     try:
 
