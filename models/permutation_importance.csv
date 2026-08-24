@@ -1,0 +1,23 @@
+feature,name,importance,std
+custom_hostname_length,Hostname length,0.3346,0.0017
+custom_url_length,URL length,0.3118,0.0014
+custom_path_length,Path length,0.2191,0.0006
+custom_num_digits,Number of digits,0.0637,0.0006
+custom_num_subdomains,Number of subdomains,0.0397,0.0006
+custom_has_login_keyword,Login keyword,0.0015,0.0001
+custom_num_dots,Number of dots,0.0007,0.0
+custom_num_hyphens,Number of hyphens,0.0004,0.0001
+custom_num_special_chars,Number of special characters,0.0004,0.0001
+custom_has_verify_keyword,Verify keyword,0.0002,0.0001
+custom_has_query,Query string,0.0002,0.0001
+custom_has_obfuscation,Obfuscation,0.0002,0.0001
+custom_has_account_keyword,Account keyword,0.0,0.0
+custom_obfuscation_ratio,Obfuscation ratio,0.0,0.0
+custom_query_length,Query length,0.0,0.0
+custom_has_secure_keyword,Secure keyword,0.0,0.0
+custom_num_underscores,Number of underscores,0.0,0.0
+custom_has_ip_address,IP address usage,0.0,0.0
+custom_has_at_symbol,@ symbol,0.0,0.0
+custom_num_obfuscated_chars,Obfuscated characters,0.0,0.0
+custom_has_payment_keyword,Payment keyword,0.0,0.0
+custom_has_password_keyword,Password keyword,0.0,0.0
