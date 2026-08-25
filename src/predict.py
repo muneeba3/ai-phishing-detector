@@ -1,47 +1,31 @@
+
 import sys
 from pathlib import Path
 
 import joblib
 import pandas as pd
 
-sys.path.append(str(Path(__file__).resolve().parent))
+# Make imports work when running:
+# python src\predict.py "https://example.com"
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(PROJECT_ROOT))
 
-from feature_extraction import extract_features
+from src.feature_extraction import extract_features
 
 
-MODEL_PATH = Path("models/phishing_detector_model.joblib")
-FEATURES_PATH = Path("models/phishing_detector_features.joblib")
+MODEL_PATH = PROJECT_ROOT / "models" / "phishing_detector_model.joblib"
+FEATURES_PATH = PROJECT_ROOT / "models" / "phishing_detector_features.joblib"
 
 
-# Human-readable names for model features
-FEATURE_LABELS = {
-    "custom_url_length": "URL length",
-    "custom_hostname_length": "Hostname length",
-    "custom_path_length": "Path length",
-    "custom_num_dots": "Number of dots",
-    "custom_num_hyphens": "Number of hyphens",
-    "custom_num_underscores": "Number of underscores",
-    "custom_num_digits": "Number of digits",
-    "custom_num_special_chars": "Number of special characters",
-    "custom_has_https": "HTTPS usage",
-    "custom_has_at_symbol": "@ symbol",
-    "custom_has_ip_address": "IP address usage",
-    "custom_num_subdomains": "Number of subdomains",
-    "custom_has_query": "Query string",
-    "custom_query_length": "Query length",
-    "custom_has_obfuscation": "Obfuscation",
-    "custom_num_obfuscated_chars": "Obfuscated characters",
-    "custom_obfuscation_ratio": "Obfuscation ratio",
-    "custom_has_login_keyword": "Login keyword",
-    "custom_has_verify_keyword": "Verify keyword",
-    "custom_has_account_keyword": "Account keyword",
-    "custom_has_payment_keyword": "Payment keyword",
-    "custom_has_password_keyword": "Password keyword",
-    "custom_has_secure_keyword": "Secure keyword",
-}
-
+# =========================================================
+# MODEL FEATURES
+# =========================================================
 
 def build_model_features(url, feature_names):
+    """
+    Extract URL features and return them in the exact
+    order expected by the trained model.
+    """
 
     custom = extract_features(url)
 
@@ -68,149 +52,222 @@ def build_model_features(url, feature_names):
     }
 
 
-def explain_url_features(features):
-    """
-    Rule-based explanation of suspicious URL characteristics.
+# =========================================================
+# EXPLANATION
+# =========================================================
 
-    These rules explain visible URL characteristics.
-    They are NOT claims about the internal decision process
-    of the machine-learning model.
+def explain_prediction(features):
+    """
+    Generate a human-readable explanation based on the
+    actual URL characteristics extracted from the URL.
+
+    This is a rule-based explanation layer. It does not
+    claim that each feature caused the model prediction.
     """
 
     reasons = []
 
+    # -----------------------------------------------------
+    # IP ADDRESS
+    # -----------------------------------------------------
+
     if features.get("custom_has_ip_address", 0) == 1:
+
         reasons.append(
-            "The URL uses an IP address instead of a normal domain name."
+            "The URL uses an IP address instead of a "
+            "normal domain name."
         )
 
-    if features.get("custom_has_at_symbol", 0) == 1:
+    # -----------------------------------------------------
+    # HTTPS
+    # -----------------------------------------------------
+
+    if features.get("custom_has_https", 1) == 0:
+
         reasons.append(
-            "The URL contains an @ symbol."
+            "The URL does not use HTTPS."
         )
+
+    # -----------------------------------------------------
+    # LOGIN
+    # -----------------------------------------------------
 
     if features.get("custom_has_login_keyword", 0) == 1:
+
         reasons.append(
             "The URL contains a login-related keyword."
         )
 
+    # -----------------------------------------------------
+    # VERIFY
+    # -----------------------------------------------------
+
     if features.get("custom_has_verify_keyword", 0) == 1:
+
         reasons.append(
             "The URL contains a verification-related keyword."
         )
 
+    # -----------------------------------------------------
+    # ACCOUNT
+    # -----------------------------------------------------
+
     if features.get("custom_has_account_keyword", 0) == 1:
+
         reasons.append(
             "The URL contains an account-related keyword."
         )
 
+    # -----------------------------------------------------
+    # PAYMENT
+    # -----------------------------------------------------
+
     if features.get("custom_has_payment_keyword", 0) == 1:
+
         reasons.append(
             "The URL contains a payment-related keyword."
         )
 
+    # -----------------------------------------------------
+    # PASSWORD
+    # -----------------------------------------------------
+
     if features.get("custom_has_password_keyword", 0) == 1:
+
         reasons.append(
             "The URL contains a password-related keyword."
         )
 
+    # -----------------------------------------------------
+    # OBFUSCATION
+    # -----------------------------------------------------
+
     if features.get("custom_has_obfuscation", 0) == 1:
+
         reasons.append(
-            "The URL contains potentially obfuscated characters."
+            "The URL contains potentially obfuscated "
+            "characters."
         )
 
-    if features.get("custom_num_digits", 0) >= 5:
+    # -----------------------------------------------------
+    # URL LENGTH
+    # -----------------------------------------------------
+
+    url_length = features.get(
+        "custom_url_length",
+        0
+    )
+
+    if url_length >= 100:
+
+        reasons.append(
+            f"The URL is unusually long "
+            f"({url_length} characters)."
+        )
+
+    # -----------------------------------------------------
+    # HOSTNAME LENGTH
+    # -----------------------------------------------------
+
+    hostname_length = features.get(
+        "custom_hostname_length",
+        0
+    )
+
+    if hostname_length >= 50:
+
+        reasons.append(
+            f"The hostname is unusually long "
+            f"({hostname_length} characters)."
+        )
+
+    # -----------------------------------------------------
+    # DIGITS
+    # -----------------------------------------------------
+
+    digit_count = features.get(
+        "custom_num_digits",
+        0
+    )
+
+    if digit_count >= 5:
+
         reasons.append(
             f"The URL contains a relatively high number "
-            f"of digits ({features['custom_num_digits']})."
+            f"of digits ({digit_count})."
         )
 
-    if features.get("custom_num_special_chars", 0) >= 8:
+    # -----------------------------------------------------
+    # SUBDOMAINS
+    # -----------------------------------------------------
+
+    subdomain_count = features.get(
+        "custom_num_subdomains",
+        0
+    )
+
+    if subdomain_count >= 3:
+
+        reasons.append(
+            f"The URL contains multiple subdomains "
+            f"({subdomain_count})."
+        )
+
+    # -----------------------------------------------------
+    # SPECIAL CHARACTERS
+    # -----------------------------------------------------
+
+    special_count = features.get(
+        "custom_num_special_chars",
+        0
+    )
+
+    if special_count >= 10:
+
         reasons.append(
             "The URL contains a relatively high number "
             "of special characters."
         )
 
-    if features.get("custom_num_subdomains", 0) >= 3:
-        reasons.append(
-            "The URL contains multiple subdomains."
-        )
-
-    if features.get("custom_url_length", 0) >= 100:
-        reasons.append(
-            "The URL is unusually long."
-        )
-
-    if features.get("custom_path_length", 0) >= 50:
-        reasons.append(
-            "The URL contains a relatively long path."
-        )
+    # -----------------------------------------------------
+    # FALLBACK
+    # -----------------------------------------------------
 
     if not reasons:
+
         reasons.append(
-            "No major suspicious URL characteristics were detected."
+            "No major suspicious URL characteristics "
+            "were detected."
         )
 
     return reasons
 
 
-def get_model_feature_importance(model, feature_names, top_n=5):
-    """
-    Return the globally important model features.
-
-    Random Forest and HistGradientBoosting expose feature_importances_
-    differently. The selected Day 2 model is HistGradientBoosting,
-    so we use permutation-style/global importance only when available.
-
-    If the model does not expose feature_importances_, return an empty list.
-    """
-
-    if not hasattr(model, "feature_importances_"):
-        return []
-
-    importance = pd.DataFrame({
-        "feature": feature_names,
-        "importance": model.feature_importances_,
-    })
-
-    importance = importance.sort_values(
-        "importance",
-        ascending=False,
-    ).head(top_n)
-
-    results = []
-
-    for _, row in importance.iterrows():
-
-        feature = row["feature"]
-
-        results.append({
-            "feature": feature,
-            "name": FEATURE_LABELS.get(
-                feature,
-                feature.replace("custom_", "").replace("_", " ").title()
-            ),
-            "importance": float(row["importance"]),
-        })
-
-    return results
-
+# =========================================================
+# PREDICTION
+# =========================================================
 
 def predict_url(url):
 
     if not MODEL_PATH.exists():
+
         raise FileNotFoundError(
             f"Model not found: {MODEL_PATH}"
         )
 
     if not FEATURES_PATH.exists():
+
         raise FileNotFoundError(
             f"Feature list not found: {FEATURES_PATH}"
         )
 
-    model = joblib.load(MODEL_PATH)
+    model = joblib.load(
+        MODEL_PATH
+    )
 
-    feature_names = joblib.load(FEATURES_PATH)
+    feature_names = joblib.load(
+        FEATURES_PATH
+    )
 
     features = build_model_features(
         url,
@@ -244,9 +301,16 @@ def predict_url(url):
     )
 
     if prediction == 1:
+
         result = "PHISHING"
+
     else:
+
         result = "LEGITIMATE"
+
+    # -----------------------------------------------------
+    # RISK SCORE
+    # -----------------------------------------------------
 
     risk_score = round(
         phishing_probability * 100,
@@ -254,20 +318,27 @@ def predict_url(url):
     )
 
     if risk_score >= 80:
+
         risk_level = "HIGH"
+
     elif risk_score >= 50:
+
         risk_level = "MEDIUM"
+
     elif risk_score >= 20:
+
         risk_level = "LOW"
+
     else:
+
         risk_level = "MINIMAL"
 
-    explanations = explain_url_features(features)
+    # -----------------------------------------------------
+    # EXPLANATION
+    # -----------------------------------------------------
 
-    model_importance = get_model_feature_importance(
-        model,
-        feature_names,
-        top_n=5
+    explanation = explain_prediction(
+        features
     )
 
     return {
@@ -279,10 +350,13 @@ def predict_url(url):
         "risk_score": risk_score,
         "risk_level": risk_level,
         "features": features,
-        "explanations": explanations,
-        "model_feature_importance": model_importance,
+        "explanation": explanation,
     }
 
+
+# =========================================================
+# CLI DISPLAY
+# =========================================================
 
 def display_result(result):
 
@@ -318,31 +392,18 @@ def display_result(result):
     )
 
     # -----------------------------------------------------
-    # Rule-based explanation
+    # EXPLANATION
     # -----------------------------------------------------
 
-    print("\nWhy was this URL classified this way?")
+    print(
+        "\nWhy was this URL classified this way?"
+    )
 
-    for reason in result["explanations"]:
-        print(f" - {reason}")
+    for reason in result["explanation"]:
 
-    # -----------------------------------------------------
-    # Model interpretability
-    # -----------------------------------------------------
-
-    if result["model_feature_importance"]:
-
-        print("\nTop model features:")
-
-        for index, item in enumerate(
-            result["model_feature_importance"],
-            start=1
-        ):
-            print(
-                f" {index}. "
-                f"{item['name']} "
-                f"({item['importance']:.4f})"
-            )
+        print(
+            f" - {reason}"
+        )
 
     print("\n" + "-" * 60)
 
@@ -361,6 +422,10 @@ def display_result(result):
     print("=" * 60)
 
 
+# =========================================================
+# MAIN
+# =========================================================
+
 def main():
 
     if len(sys.argv) < 2:
@@ -370,6 +435,7 @@ def main():
         print("=" * 60)
 
         print("\nUsage:")
+
         print(
             'python src\\predict.py '
             '"https://example.com"'
@@ -382,14 +448,22 @@ def main():
     ).strip()
 
     if not url:
-        print("ERROR: URL cannot be empty.")
+
+        print(
+            "ERROR: URL cannot be empty."
+        )
+
         return
 
     try:
 
-        result = predict_url(url)
+        result = predict_url(
+            url
+        )
 
-        display_result(result)
+        display_result(
+            result
+        )
 
     except Exception as error:
 

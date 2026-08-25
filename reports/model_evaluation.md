@@ -1,93 +1,73 @@
-# Day 2 — Machine Learning Evaluation
+#  Model Evaluation
 
-## Project
+## Overview
+ focused on training and comparing multiple machine learning models for phishing URL classification.
 
-Phishing URL Detector
+The dataset contained **235,370 samples** and **22 model features**.
 
-## Objective
+### Dataset Distribution
 
-The objective of Day 2 was to train and evaluate multiple machine learning
-classifiers for phishing URL detection and select the best-performing model
-for the detection pipeline.
+| Label | Meaning    | Samples |
+| ----- | ---------- | ------: |
+| 0     | Legitimate | 134,850 |
+| 1     | Phishing   | 100,520 |
 
----
+The data was divided into:
 
-## Dataset
-
-Enhanced dataset:
-
-`data/processed/phiusiil_enhanced.csv`
-
-Dataset shape:
-
-- Samples: 235,370
-- Columns: 41
-- Model features: 22
-
-### Target labels
-
-The project uses:
-
-- `0` = Legitimate
-- `1` = Phishing
-
-### Label distribution
-
-| Class | Samples |
-|---|---:|
-| Legitimate | 134,850 |
-| Phishing | 100,520 |
-| **Total** | **235,370** |
-
----
-
-## Train/Test Split
-
-The dataset was divided using an 80/20 stratified split.
-
-| Dataset | Samples |
-|---|---:|
-| Training | 188,296 |
-| Testing | 47,074 |
-
-Stratification was used to preserve the class distribution between the
-training and testing datasets.
-
----
+* Training set: 188,296 samples
+* Testing set: 47,074 samples
 
 ## Models Evaluated
 
-Three classifiers were trained and evaluated:
+Three machine learning models were compared:
 
 1. Logistic Regression
 2. Random Forest
 3. HistGradientBoosting
 
-All models were evaluated using the same train/test split.
+## Results
 
----
+| Model                | Accuracy | Precision | Recall |     F1 |
+| -------------------- | -------: | --------: | -----: | -----: |
+| HistGradientBoosting |   99.51% |    99.74% | 99.11% | 99.43% |
+| Random Forest        |   99.48% |    99.72% | 99.05% | 99.39% |
+| Logistic Regression  |   86.73% |    96.91% | 71.20% | 82.09% |
 
-# Model Performance
+## Selected Model
 
-| Model | Accuracy | Precision | Recall | F1 Score |
-|---|---:|---:|---:|---:|
-| **HistGradientBoosting** | **99.51%** | **99.74%** | **99.11%** | **99.43%** |
-| Random Forest | 99.48% | 99.72% | 99.05% | 99.39% |
-| Logistic Regression | 86.73% | 96.91% | 71.20% | 82.09% |
+The **HistGradientBoosting** model was selected as the final model because it achieved the highest F1 score and accuracy among the evaluated models.
 
----
+### Final Test Performance
 
-## Logistic Regression
-
-### Performance
-
-- Accuracy: 86.73%
-- Precision: 96.91%
-- Recall: 71.20%
-- F1 Score: 82.09%
+* Accuracy: **99.51%**
+* Precision: **99.74%**
+* Recall: **99.11%**
+* F1 Score: **99.43%**
 
 ### Confusion Matrix
 
 ```text
-[[26514   456]
- [ 5790 14314]]
+[[26918    52]
+ [  178 19926]]
+```
+
+This represents:
+
+* 26,918 legitimate URLs correctly classified
+* 19,926 phishing URLs correctly classified
+* 52 legitimate URLs incorrectly classified as phishing
+* 178 phishing URLs incorrectly classified as legitimate
+
+## Saved Model Files
+
+The trained model and feature list were saved as:
+
+```text
+models/phishing_detector_model.joblib
+models/phishing_detector_features.joblib
+models/model_comparison.csv
+```
+
+## Important Evaluation Note
+
+These results represent performance on the project's held-out test set. They should not be interpreted as guaranteed real-world phishing-detection accuracy.
